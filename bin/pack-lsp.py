@@ -55,11 +55,18 @@ copy("weft-lsp", contents / "weft-lsp").chmod(0o755)
 copy("weft-lsp.el", contents / "weft-lsp.el")
 copy("README.md", contents / "README.md")
 for lib, name in [(trivial_do, "Trivial-Do"), (mop, "Closer-MOP"), (json_lib, "Shasht")]:
-    copy(lib / "LICENSE.md", notices / (name + ".txt"))
+    for candidate in ("LICENSE.md", "LICENSE", "LICENSE.txt", "COPYING"):
+        if (lib / candidate).is_file():
+            copy(lib / candidate, notices / (name + ".txt"))
+            break
 native(sbcl, contents / "bin/sbcl")
 for src, dest in [("COPYING", "SBCL"), ("CREDITS", "SBCL-credits")]:
-    copy(sbcl.parents[2] / "share/doc/sbcl" / src, notices / (dest + ".txt"))
+    if (sbcl.parents[2] / "share/doc/sbcl" / src).is_file():
+        copy(sbcl.parents[2] / "share/doc/sbcl" / src, notices / (dest + ".txt"))
 for lib in installed.values():
     if lib.name.startswith("libzstd"):
-        copy(lib.parents[1] / "LICENSE", notices / "Zstd.txt")
+        for candidate in ("LICENSE", "LICENSE.txt", "COPYING"):
+            if (lib.parents[1] / candidate).is_file():
+                copy(lib.parents[1] / candidate, notices / "Zstd.txt")
+                break
 print("Weft Lisp · macOS " + ".".join(map(str, minimum)) + "+")
