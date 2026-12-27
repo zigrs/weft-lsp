@@ -132,6 +132,7 @@ with tempfile.TemporaryDirectory(prefix="Weft 补全 ") as directory:
                 ("(in-package #:weft)\n(work :a \"写\" x :art", {":artifact"}, set()),
                 ("(in-package #:weft)\n(shel", {"shell"}, set()),
                 ("(in-package #:weft)\n(shell \"测\" argv :ti", {":timeout"}, set()),
+                ("(in-package #:weft)\n(shell \"测\" argv :ch", {":check"}, set()),
                 ("(weft:arti", {"weft:artifact"}, set()),
                 ("(in-package #:weft)\n(decide (\"A\" task) (revise \"B\" (note) (print not", {"note"}, set()),
                 ("(in-package #:weft)\n(deflow r (:ver", {":version"}, set()),
