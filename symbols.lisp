@@ -49,10 +49,11 @@
 
 (defparameter *dsl*
   (loop for (name kind mac detail doc) in
-        '(("deflow" 3 t "(deflow name (:title … :version 1) (task) body…)" "定义可回放的工作流，最终结果为字符串。")
-          ("work" 3 nil "(work role title input &key agent session edits artifact timeout check)" "同名 :session 跨步复用。:edits t 申请隔离写入，:artifact t 返回文件引用。")
-          ("job" 3 nil "(job role title input &key agent session edits artifact timeout check)" "构造任务。编辑和命令独占工作树。")
-          ("shell" 3 nil "(shell title argv &key (timeout 300) (check t))" "在隔离工作树中运行参数列表。默认退出码 0 返回日志引用，非 0 停止；:check nil 时返回 EXIT_CODE、日志引用与预览供循环自愈。")
+        '(("deflow" 3 t "(deflow name (:title … :version 1 :params (…)) (task &key …) body…)" "定义可回放的工作流，支持结构化 :params，最终结果为字符串。")
+          ("param" 3 nil "(param key &optional default)" "读取当前运行经类型校验的结构化工作流参数。")
+          ("work" 3 nil "(work role title input &key agent session edits artifact boost timeout check)" "同名 :session 跨步复用。:edits t 申请隔离写入，:boost t 仅在 Agy 协议下附加 /boost。")
+          ("job" 3 nil "(job role title input &key agent session edits artifact boost timeout check)" "构造任务。编辑和命令独占工作树。")
+          ("shell" 3 nil "(shell title argv &key (timeout 300) (check t))" "在隔离工作树中运行参数列表。默认退出码 0 返回日志引用，非 0 停止；:check nil 时返回 EXIT_CODE、日志引用与首尾摘要供循环自愈。")
           ("artifact" 3 nil "(artifact path &key title)" "采集工作树内的相对路径，返回可回放的文件引用。")
           ("parallel" 3 nil "(parallel title &rest jobs)" "同时调度 1 到 16 项任务，按声明顺序返回结果。")
           ("decide" 3 t "(decide (title detail) (action label (note) body…) …)" "暂停等待用户选择。空参数表表示无需附加意见。")
@@ -71,7 +72,7 @@
          (call (bare-name (head inner)))
          (names (cond
                   ((member (head inner) '("work" "job" "weft:work" "weft:job") :test #'equal)
-                   '(":agent" ":session" ":edits" ":artifact" ":shell" ":timeout" ":check"
+                   '(":agent" ":session" ":edits" ":artifact" ":boost" ":shell" ":timeout" ":check"
                      ":codex" ":claude" ":agy" ":worker" ":autolith"
                      ":planner" ":coder" ":reviewer" ":reviewer-a" ":reviewer-b"
                      ":engineer" ":designer" ":tester" ":critic"))
@@ -79,7 +80,7 @@
                   ((member (head inner) '("artifact" "weft:artifact") :test #'equal) '(":title"))
                   ((and (member (head outer) '("deflow" "weft:deflow") :test #'equal)
                         (eq inner (third (parts outer))))
-                   '(":title" ":description" ":sample" ":version"))
+                   '(":title" ":description" ":sample" ":version" ":params"))
                   ((equal call "with-runtime")
                    '(":workers" ":backend" ":max-blocking-threads" ":max-blocking-queue" ":max-cached-buffer-bytes"))
                   ((member call '("with-async-file" "file-open") :test #'equal)
