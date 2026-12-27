@@ -1,0 +1,7 @@
+/var/
+/lib/
+*.fasl
+*.core
+*.elc
+.DS_Store
+__pycache__/

@@ -1,0 +1,26 @@
+#!/bin/sh
+# Build a standalone macOS zip distribution of weft-lsp.
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p var/cache
+XDG_CACHE_HOME="$PWD/var/cache" sbcl --script image.lisp
+stage=$(mktemp -d "$PWD/var/lsp-package.XXXXXXXX")
+trap 'python3 -c "import shutil, sys; shutil.rmtree(sys.argv[1])" "$stage"' EXIT
+folder="$stage/Weft Lisp"
+python3 bin/pack-lsp.py "$folder"
+version=$("$folder/weft-lsp" --version | cut -d ' ' -f 2)
+zip="Weft-Lisp-$version-macOS-$(uname -m).zip"
+ditto -c -k --keepParent "$folder" "$stage/$zip"
+mkdir -p "$stage/解压验证" "$stage/new home"
+ditto -x -k "$stage/$zip" "$stage/解压验证"
+unpacked="$stage/解压验证/Weft Lisp"
+codesign --verify --strict "$unpacked/bin/sbcl"
+env -i HOME="$stage/new home" LANG=en_US.UTF-8 PATH="$(getconf PATH)" \
+    "$unpacked/weft-lsp" --version
+env -i HOME="$stage/new home" LANG=en_US.UTF-8 PATH="$(getconf PATH)" \
+    "$(command -v python3)" tests/protocol.py "$unpacked/weft-lsp"
+if command -v emacs >/dev/null; then
+    env -u WEFT_LSP HOME="$stage/new home" emacs -Q --batch -l "$unpacked/weft-lsp.el" -l tests/eglot.el
+fi
+mv "$stage/$zip" "var/$zip"
+(cd var && shasum -a 256 "$zip" > "$zip.sha256" && cat "$zip.sha256")

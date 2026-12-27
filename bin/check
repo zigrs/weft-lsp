@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+target="${1:-$PWD/weft-lsp}"
+python3 tests/protocol.py "$target"
+if command -v emacs >/dev/null; then
+    mkdir -p var/emacs-test
+    WEFT_LSP="$target" emacs -Q --batch \
+        --eval '(setq user-emacs-directory (expand-file-name "var/emacs-test/"))' \
+        -l weft-lsp.el -l tests/eglot.el
+fi

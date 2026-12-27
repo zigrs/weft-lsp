@@ -1,0 +1,41 @@
+;;; eglot.el --- End-to-end completion in a clean Emacs -*- lexical-binding: t; -*-
+(require 'cl-lib)
+(require 'eglot)
+
+(setq eglot-sync-connect 6 eglot-connect-timeout 8
+      eglot-send-changes-idle-time 0.01
+      make-backup-files nil create-lockfiles nil)
+(let* ((dir (make-temp-file "weft-lsp-eglot-" t))
+       (default-directory dir)
+       (test-file (expand-file-name "flow.lisp" dir))
+       (initial "(in-package #:weft)\n(parall"))
+  (unwind-protect
+      (progn
+        (with-temp-file test-file (insert initial))
+        (find-file test-file)
+        (goto-char (point-max))
+        (weft-lsp)
+        (cl-assert (eglot-managed-p))
+        (cl-flet ((check (source expected)
+                    (when source
+                      (erase-buffer)
+                      (insert source))
+                    (call-interactively (key-binding (kbd "C-M-i")))
+                    (unless (string-suffix-p expected (buffer-string))
+                      (error "Expected suffix %s, received %S" expected (buffer-string)))
+                    (message "Eglot inserted %s" expected)))
+          (check nil "(parallel")
+          (check "(map-int" "(map-into")
+          (check "(cl:map-int" "(cl:map-into")
+          (check "(let ((custom-buffer-name 3)) (print custom-buf" "custom-buffer-name")
+          (check "(defun 编写工作流 () 42)\n(编写工" "(编写工作流")
+          (check "(loop for (左键 右值) on pairs do (print 右" "(print 右值")
+          (check "(xev:defasync 拉取数据 (连接句柄) (print 连接句" "(print 连接句柄")
+          (check "(in-package #:weft)\n;; 🧶\n(work :planner \"方案\" task :sess" "task :session")
+          (check "(in-package #:weft)\n(work :author \"写\" task :edit" "task :edits")
+          (check "(in-package #:weft)\n(shell \"测试\" args :time" "args :timeout")
+          (check "(weft:artif" "(weft:artifact"))
+        (eglot-shutdown (eglot-current-server))
+        (set-buffer-modified-p nil)
+        (kill-buffer (current-buffer)))
+    (delete-directory dir t)))
